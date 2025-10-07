@@ -2,7 +2,7 @@
 #include "Renderer.h"
 #include "Camera.h"
 #include "Scene.h"
-#include "GltfLoader.h"
+#include "GltfHandler.h"
 
 int main()
 {
@@ -16,19 +16,19 @@ int main()
     );
 
     // ----- Load GLTF/GLB Scene -----
-    GltfLoader loader;
-    if (!loader.load("../scene/scene.gltf")) {
+    GltfHandler handler;
+    if (!handler.load("../scene")) {
         std::cerr << "Failed to load scene!" << std::endl;
         return -1;
     }
 
     // ----- Create Scene wrapper with aiScene pointer -----
     Scene scene;
-    scene.setScene(loader.getScene());
+    scene.setImporters(handler.getImporters());
 
     // ----- Renderer -----
     glm::vec3 background_color(0.0f);
-    Renderer renderer(800, 600, 1000, 5, background_color);
+    Renderer renderer(800, 600, 200, 5, background_color);
 
     // ----- Render -----
     renderer.render(camera, scene);

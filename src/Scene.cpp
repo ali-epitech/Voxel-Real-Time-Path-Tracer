@@ -11,36 +11,42 @@
 RayInteraction Scene::hit(const Ray& ray, float tMin, float tMax) const
 {
     RayInteraction result; // default: no hit
-    if (!ai_scene)
-        return result;
-
     float closest = tMax;
 
-    // Iterate over meshes
-    for (unsigned int m = 0; m < ai_scene->mNumMeshes; ++m) {
-        aiMesh* mesh = ai_scene->mMeshes[m];
+    for (const auto& importerPtr : importers) {
+        if (!importerPtr) continue;
 
-        for (unsigned int f = 0; f < mesh->mNumFaces; ++f) {
-            const aiFace& face = mesh->mFaces[f];
-            glm::vec3 v0(mesh->mVertices[face.mIndices[0]].x,mesh->mVertices[face.mIndices[0]].y,mesh->mVertices[face.mIndices[0]].z);
-            glm::vec3 v1(mesh->mVertices[face.mIndices[1]].x,mesh->mVertices[face.mIndices[1]].y,mesh->mVertices[face.mIndices[1]].z);
-            glm::vec3 v2(mesh->mVertices[face.mIndices[2]].x,mesh->mVertices[face.mIndices[2]].y,mesh->mVertices[face.mIndices[2]].z);
+        const aiScene* ai_scene = importerPtr->GetScene();
+        if (!ai_scene) continue;
 
-            float tHit;
-            glm::vec3 nHit;
-            if (rayTriangleIntersect(ray, v0, v1, v2, tHit, nHit)) {
-                if (tHit < closest && tHit > tMin) {
-                    closest = tHit;
+        // Iterate over meshes
+        for (unsigned int m = 0; m < ai_scene->mNumMeshes; ++m) {
+            aiMesh* mesh = ai_scene->mMeshes[m];
 
-                    // Directly assign the RayInteraction
-                    result.compute(ray,ray.origin + tHit * ray.dir,nHit,ai_scene->mMaterials[mesh->mMaterialIndex], m, f);
-                    result.hit = true; // mark hit
+            for (unsigned int f = 0; f < mesh->mNumFaces; ++f) {
+                const aiFace& face = mesh->mFaces[f];
+
+                glm::vec3 v0(mesh->mVertices[face.mIndices[0]].x,mesh->mVertices[face.mIndices[0]].y,mesh->mVertices[face.mIndices[0]].z);
+                glm::vec3 v1(mesh->mVertices[face.mIndices[1]].x,mesh->mVertices[face.mIndices[1]].y,mesh->mVertices[face.mIndices[1]].z);
+                glm::vec3 v2(mesh->mVertices[face.mIndices[2]].x,mesh->mVertices[face.mIndices[2]].y,mesh->mVertices[face.mIndices[2]].z);
+
+                float tHit;
+                glm::vec3 nHit;
+
+                if (rayTriangleIntersect(ray, v0, v1, v2, tHit, nHit)) {
+                    if (tHit < closest && tHit > tMin) {
+                        closest = tHit;
+                        result.compute(ray,ray.origin + tHit * ray.dir,nHit,ai_scene->mMaterials[mesh->mMaterialIndex],m, f);
+                        result.hit = true;
+                    }
                 }
             }
         }
     }
+
     return result;
 }
+
 
 // ---------------------------------------------------
 // Ray-triangle intersection (Möller–Trumbore)
